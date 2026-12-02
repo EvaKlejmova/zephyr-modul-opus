@@ -1,0 +1,47 @@
+# Copyright 2026 NXP
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig OPUS_CODEC
+	bool "Opus codec (xiph libopus and libogg)"
+	depends on ZEPHYR_OPUS_CODER_MODULE
+	select REQUIRES_FULL_LIBC
+	help
+	  Build the upstream xiph Opus codec library and the Ogg container
+	  library from the sources this module carries as git submodules.
+	  libopus is built fixed point, so it does not need an FPU.
+
+	  Only what is selected below is compiled; with nothing selected the
+	  module adds no code to the image.
+
+if OPUS_CODEC
+
+config OPUS_CODEC_DECODER
+	bool "Opus decoder"
+	default y
+	help
+	  Build the libopus decoder (CELT and SILK layers, fixed point) and
+	  expose <opus.h>. The encoder is not built.
+
+	  libopus is compiled with VAR_ARRAYS, so its temporary buffers live on
+	  the stack of the calling thread. Decoding a stereo frame needs tens
+	  of KB of stack on top of the thread's own use; 32768 bytes is a safe
+	  size for the thread that calls opus_decode().
+
+	  The decoder state (about 27 KB for stereo) is allocated with
+	  malloc(), so the C library heap has to be large enough
+	  (CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE).
+
+config OPUS_CODEC_OGG
+	bool "Ogg container (libogg)"
+	default y
+	help
+	  Build the libogg bitstream framing library and expose <ogg/ogg.h>,
+	  for reading Ogg Opus files (RFC 7845).
+
+	  libogg buffers whole Ogg pages on the C library heap and can hold a
+	  page more than once. A page can be tens of KB (about 28 KB at
+	  128 kbps stereo with ffmpeg's one second pages), so size
+	  CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE accordingly; 262144 bytes is
+	  enough for such files together with the decoder.
+
+endif # OPUS_CODEC

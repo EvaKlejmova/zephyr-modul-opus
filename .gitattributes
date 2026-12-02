@@ -1,0 +1,2 @@
+# Keep the Zephyr glue LF everywhere, including Windows checkouts.
+* text=auto eol=lf
